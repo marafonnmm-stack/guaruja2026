@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista de Compras da Viagem 🏖️</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Hide scrollbar for category pills */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* High-contrast blinking/pulsing alert animation */
+        @keyframes alert-blinking {
+            0%, 100% {
+                background-color: #fde047; /* bright yellow-300 */
+                color: #7f1d1d;            /* dark red-900 */
+                border-color: #dc2626;     /* red-600 */
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7);
+            }
+            50% {
+                background-color: #facc15; /* radiant yellow-400 */
+                color: #991b1b;            /* alert red-800 */
+                border-color: #991b1b;     /* red-800 */
+                transform: scale(1.02);
+                box-shadow: 0 0 16px 4px rgba(250, 204, 21, 0.95);
+            }
+        }
+        .alert-blinking {
+            animation: alert-blinking 1.2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col pb-28">
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-30 bg-emerald-700 text-white shadow-lg">
+        <div class="max-w-5xl mx-auto px-4 py-3.5 flex flex-col lg:flex-row items-center justify-between gap-3">
+            <!-- Title + Blinking Alert on the SAME line and EXACT SAME font size -->
+            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 text-base sm:text-lg font-extrabold leading-snug w-full lg:w-auto">
+                <div class="flex items-center gap-2 whitespace-nowrap">
+                    <span class="bg-emerald-600 p-1.5 rounded-xl flex items-center justify-center shadow-inner">
+                        <i class="ph-fill ph-shopping-cart text-emerald-100 text-xl"></i>
+                    </span>
+                    <span>Lista de Compras da Viagem 🏖️</span>
+                </div>
+                <a href="#sugestoes-section" class="alert-blinking px-3 py-1 rounded-xl border-2 uppercase tracking-tight inline-flex items-center gap-1.5 cursor-pointer text-center">
+                    <i class="ph-fill ph-warning text-red-700 shrink-0"></i>
+                    <span>Revise, ajuste e sugira produtos no final da pagina!</span>
+                </a>
+            </div>
+
+            <!-- Reset Action -->
+            <button onclick="openResetModal()" class="text-xs font-semibold bg-emerald-800 hover:bg-emerald-900 text-emerald-100 px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm border border-emerald-600 shrink-0 active:scale-95">
+                <i class="ph ph-arrow-counter-clockwise text-sm"></i>
+                <span>Restaurar Lista Original</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-5xl mx-auto px-4 py-6 w-full flex-grow space-y-6">
+
+        <!-- Summary Banner Card -->
+        <section class="bg-gradient-to-r from-emerald-600 to-teal-600 rounded-3xl p-5 sm:p-6 text-white shadow-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-100 bg-emerald-900/30 px-2.5 py-1 rounded-lg">Resumo Atualizado do Carrinho</span>
+                <div class="mt-2 flex items-baseline gap-2.5 flex-wrap">
+                    <span class="text-3xl sm:text-4xl font-black tracking-tight" id="header-total-price">R$ 0,00</span>
+                    <span class="text-sm text-emerald-100 font-medium" id="header-total-items">(0 itens)</span>
+                </div>
+            </div>
+            <button onclick="copyToWhatsApp()" class="w-full sm:w-auto bg-emerald-300 hover:bg-emerald-200 text-emerald-950 font-extrabold px-5 py-3.5 rounded-2xl transition flex items-center justify-center gap-2 shadow-lg active:scale-95">
+                <i class="ph-fill ph-whatsapp-logo text-xl"></i>
+                <span>Copiar para WhatsApp</span>
+            </button>
+        </section>
+
+        <!-- Category Filter Tabs -->
+        <nav class="flex items-center gap-2 overflow-x-auto pb-1 hide-scrollbar" aria-label="Categorias">
+            <button onclick="filterCategory('all')" id="tab-all" class="cat-tab px-4 py-2 rounded-full text-xs font-bold bg-emerald-700 text-white shadow-sm whitespace-nowrap transition flex items-center gap-1.5">
+                <i class="ph ph-squares-four text-sm"></i>
+                <span>Todos (<span id="count-all">0</span>)</span>
+            </button>
+            <button onclick="filterCategory('Alimentos')" id="tab-Alimentos" class="cat-tab px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap transition flex items-center gap-1.5">
+                <span>🍞 Alimentos</span>
+            </button>
+            <button onclick="filterCategory('Bebidas')" id="tab-Bebidas" class="cat-tab px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap transition flex items-center gap-1.5">
+                <span>🥤 Bebidas</span>
+            </button>
+            <button onclick="filterCategory('Descartáveis')" id="tab-Descartáveis" class="cat-tab px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap transition flex items-center gap-1.5">
+                <span>🧻 Descartáveis</span>
+            </button>
+            <button onclick="filterCategory('Limpeza')" id="tab-Limpeza" class="cat-tab px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap transition flex items-center gap-1.5">
+                <span>🧹 Limpeza</span>
+            </button>
+        </nav>
+
+        <!-- Product List Container -->
+        <section id="product-list" class="space-y-5">
+            <!-- Category cards dynamically injected here -->
+        </section>
+
+        <!-- Sugestões & Inclusões Section -->
+        <section id="sugestoes-section" class="scroll-mt-24 bg-white rounded-3xl p-5 sm:p-6 border-2 border-amber-300 shadow-md space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-amber-100 text-amber-700 p-2 rounded-xl flex items-center justify-center">
+                        <i class="ph-fill ph-lightbulb text-xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-800">Sugestões & Inclusões</h2>
+                        <p class="text-xs text-slate-500">Adicione novos produtos à lista principal ou deixe uma sugestão de alteração para o grupo.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add New Product Form -->
+            <form id="add-item-form" onsubmit="handleAddNewItem(event)" class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
+                    <i class="ph-fill ph-plus-circle text-base"></i>
+                    Incluir Novo Produto na Lista
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-5">
+                        <label for="new-item-name" class="block text-xs font-semibold text-slate-600 mb-1">Nome do Produto *</label>
+                        <input type="text" id="new-item-name" required placeholder="Ex: Saco de Gelo 5kg" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label for="new-item-cat" class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
+                        <select id="new-item-cat" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="Alimentos">Alimentos</option>
+                            <option value="Bebidas">Bebidas</option>
+                            <option value="Descartáveis">Descartáveis</option>
+                            <option value="Limpeza">Limpeza</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="new-item-qty" class="block text-xs font-semibold text-slate-600 mb-1">Qtd</label>
+                        <input type="number" id="new-item-qty" min="1" value="1" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="new-item-price" class="block text-xs font-semibold text-slate-600 mb-1">Valor Unit. (R$)</label>
+                        <input type="number" step="0.01" min="0" id="new-item-price" placeholder="0,00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="w-full sm:w-auto bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-sm active:scale-95">
+                        <i class="ph-bold ph-plus"></i>
+                        <span>Adicionar à Lista</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Suggestion / Alteration Notes Form -->
+            <form id="suggestion-form" onsubmit="handleAddSuggestion(event)" class="space-y-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-amber-700 flex items-center gap-1.5">
+                    <i class="ph-fill ph-chat-centered-text text-base"></i>
+                    Sugestão de Alteração ou Recado para o Grupo
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-3">
+                        <label for="sug-author" class="block text-xs font-semibold text-slate-600 mb-1">Seu Nome (opcional)</label>
+                        <input type="text" id="sug-author" placeholder="Ex: João" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    </div>
+                    <div class="sm:col-span-7">
+                        <label for="sug-text" class="block text-xs font-semibold text-slate-600 mb-1">Sugestão / Observação *</label>
+                        <input type="text" id="sug-text" required placeholder="Ex: Trocar Pepsi por Guaraná Zero, ou incluir 2kg de carvão" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    </div>
+                    <div class="sm:col-span-2 flex items-end">
+                        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold px-4 py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-1.5 shadow-sm active:scale-95">
+                            <i class="ph-bold ph-paper-plane-right"></i>
+                            <span>Enviar</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Rendered Suggestions List -->
+            <div id="suggestions-list-container" class="space-y-2 pt-2">
+                <!-- Dynamic suggestions rendered here -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Fixed Bottom Summary Bar -->
+    <footer class="fixed bottom-0 inset-x-0 z-20 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex flex-col">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Geral</span>
+                <div class="flex items-baseline gap-2">
+                    <span class="text-xl sm:text-2xl font-black text-emerald-700" id="footer-total-price">R$ 0,00</span>
+                    <span class="text-xs font-semibold text-slate-500" id="footer-total-items">0 un.</span>
+                </div>
+            </div>
+            <button onclick="copyToWhatsApp()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 sm:px-5 py-2.5 rounded-2xl text-xs sm:text-sm transition flex items-center gap-2 shadow-md active:scale-95 shrink-0">
+                <i class="ph-fill ph-whatsapp-logo text-lg"></i>
+                <span>Copiar para WhatsApp</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Custom Reset Confirmation Modal (No native confirm/alert) -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-red-600">
+                <div class="bg-red-100 p-2.5 rounded-2xl">
+                    <i class="ph-fill ph-warning-circle text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-extrabold text-slate-800">Restaurar Lista Original?</h3>
+            </div>
+            <p class="text-sm text-slate-600 leading-relaxed">
+                Todas as alterações de quantidade, exclusões, novos produtos e sugestões serão apagados, voltando aos <strong>34 produtos originais (R$ 703,43)</strong>.
+            </p>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+                    Cancelar
+                </button>
+                <button onclick="executeReset()" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-red-600 hover:bg-red-700 text-white transition shadow-sm active:scale-95">
+                    Sim, restaurar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-2xl opacity-0 pointer-events-none transition-all duration-300 z-50 flex items-center gap-2 whitespace-nowrap">
+        <i id="toast-icon" class="ph-fill ph-check-circle text-emerald-400 text-base"></i>
+        <span id="toast-message">Ação concluída!</span>
+    </div>
+
+    <script>
+        // Exact 34 products dataset (Total = R$ 703,43)
+        const DEFAULT_PRODUCTS = [
+            // Alimentos
+            { id: 1, name: "Cream Cheese Philadelphia Pote 300g", category: "Alimentos", price: 24.90, qty: 1 },
+            { id: 2, name: "Ketchup Tradicional Hemmer Squeeze 320g", category: "Alimentos", price: 12.49, qty: 1 },
+            { id: 3, name: "Margarina Cremosa com Sal Qualy Pote 250g Edição Especial", category: "Alimentos", price: 5.79, qty: 1 },
+            { id: 4, name: "Morango Congelado Inteiro Prático Pouch 400g", category: "Alimentos", price: 15.49, qty: 2 },
+            { id: 5, name: "Ovos Vermelhos Grande Orgânico Taeq Bandeja 10 Unidades", category: "Alimentos", price: 14.63, qty: 1, badge: "-30%" },
+            { id: 6, name: "Pipoca para Microondas Sabor Natural com Sal YOKI Mini Bag 50g", category: "Alimentos", price: 2.99, qty: 2 },
+            { id: 7, name: "Pipoca para Microondas Sabor Natural Yoki 100g", category: "Alimentos", price: 3.99, qty: 2, badge: "-20%" },
+            { id: 8, name: "Pão Bisnaguinha Panco Originais Pacote 300g", category: "Alimentos", price: 10.49, qty: 1 },
+            { id: 9, name: "Queijo Brie Campo Lindo Cremin 140g", category: "Alimentos", price: 28.90, qty: 1 },
+            { id: 10, name: "Queijo Parmesão Cilindro Faixa Azul 195g", category: "Alimentos", price: 27.93, qty: 1, badge: "-30%" },
+            { id: 11, name: "Queijo Parmesão Ralado Vigor Pacote 100g Embalagem Econômica", category: "Alimentos", price: 14.90, qty: 1 },
+            { id: 12, name: "Queijo Tipo Gorgonzola Cruzalia Pedaço 180g", category: "Alimentos", price: 11.87, qty: 1, badge: "-40%" },
+            { id: 13, name: "Óleo De Soja SOYA Garrafa 900ml", category: "Alimentos", price: 9.29, qty: 2 },
+
+            // Bebidas
+            { id: 14, name: "Refresco Adoçado Abacaxi Del Valle Kapo Caixa 200ml", category: "Bebidas", price: 2.63, qty: 6 },
+            { id: 15, name: "Refresco Adoçado Uva Del Valle Kapo Caixa 200ml", category: "Bebidas", price: 2.63, qty: 6 },
+            { id: 16, name: "Refrigerante Cola Zero Açúcar Pepsi Black Garrafa 1,5l", category: "Bebidas", price: 7.69, qty: 1 },
+            { id: 17, name: "Refrigerante Limão Zero Açúcar Sprite Garrafa 2L", category: "Bebidas", price: 9.99, qty: 2 },
+            { id: 18, name: "Refrigerante sem Açúcar Coca-Cola Garrafa 200ml", category: "Bebidas", price: 1.72, qty: 12, badge: "LEVE 12, PAGUE 9" },
+            { id: 19, name: "Refrigerante Zero Açúcar Coca-Cola Garrafa 1l", category: "Bebidas", price: 7.39, qty: 4 },
+            { id: 20, name: "Suco Uva Del Valle Caixa 1l", category: "Bebidas", price: 20.49, qty: 2 },
+            { id: 21, name: "Água Mineral Natural com Gás Crystal Garrafa 500ml", category: "Bebidas", price: 2.89, qty: 4 },
+            { id: 22, name: "Água Mineral Natural sem Gás Crystal Garrafa 500ml", category: "Bebidas", price: 2.49, qty: 6 },
+            { id: 23, name: "Água Mineral Natural sem Gás Minalba Galão 5l", category: "Bebidas", price: 15.19, qty: 7 },
+
+            // Descartáveis
+            { id: 24, name: "Papel Alumínio Em Rolo 30cm X Qualitá 15m", category: "Descartáveis", price: 18.49, qty: 1 },
+            { id: 25, name: "Papel Higiênico Folha Dupla Neutro Neve Toque da Seda 30m Pacote Leve 24 Pague 21 Unidades", category: "Descartáveis", price: 55.90, qty: 1 },
+            { id: 26, name: "Papel Manteiga 30cm X Qualitá 7,5m", category: "Descartáveis", price: 9.99, qty: 1 },
+            { id: 27, name: "Toalha de Papel Folha Dupla Jumbo Qualitá Home Pacote 2 Unidades Leve Mais Pague Menos", category: "Descartáveis", price: 18.49, qty: 1 },
+
+            // Limpeza
+            { id: 28, name: "Amaciante de Roupa Brisa Intenso Downy Sachê 1,2l", category: "Limpeza", price: 31.99, qty: 1 },
+            { id: 29, name: "Desinfetante Bactericida Limão Qualitá 500ml", category: "Limpeza", price: 7.99, qty: 1 },
+            { id: 30, name: "Detergente Líquido Clear Qualitá Squeeze 500ml", category: "Limpeza", price: 2.69, qty: 3 },
+            { id: 31, name: "Esponja SCOTCH BRITE 3M Multiuso 4 Unidades", category: "Limpeza", price: 8.99, qty: 1, badge: "-14%" },
+            { id: 32, name: "Lava-Roupas Em Pó Todo Ciclo Omo Caixa Tamanho Família 2Kg", category: "Limpeza", price: 27.99, qty: 1 },
+            { id: 33, name: "Sabão Barra Neutro Original Ypê Flow Pack 160g", category: "Limpeza", price: 4.29, qty: 1 },
+            { id: 34, name: "Água Sanitária Qualitá Home Frasco 2l", category: "Limpeza", price: 6.29, qty: 2, badge: "-10%" }
+        ];
+
+        const STORAGE_KEYS = {
+            products: 'lista_viagem_v2_products',
+            suggestions: 'lista_viagem_v2_suggestions'
+        };
+
+        const CATEGORIES = ['Alimentos', 'Bebidas', 'Descartáveis', 'Limpeza'];
+        const CATEGORY_ICONS = {
+            'Alimentos': 'ph-cookie',
+            'Bebidas': 'ph-brandy',
+            'Descartáveis': 'ph-package',
+            'Limpeza': 'ph-sparkle'
+        };
+
+        let products = [];
+        let suggestions = [];
+        let activeCategory = 'all';
+
+        // Initialize app
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderProducts();
+            renderSuggestions();
+        });
+
+        function loadState() {
+            try {
+                const savedProds = localStorage.getItem(STORAGE_KEYS.products);
+                products = savedProds ? JSON.parse(savedProds) : JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+            } catch (e) {
+                products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+            }
+
+            try {
+                const savedSugs = localStorage.getItem(STORAGE_KEYS.suggestions);
+                suggestions = savedSugs ? JSON.parse(savedSugs) : [];
+            } catch (e) {
+                suggestions = [];
+            }
+        }
+
+        function saveProducts() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(products));
+            } catch (e) {
+                showToast('Não foi possível salvar localmente.', true);
+            }
+        }
+
+        function saveSuggestions() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.suggestions, JSON.stringify(suggestions));
+            } catch (e) {
+                showToast('Não foi possível salvar a sugestão.', true);
+            }
+        }
+
+        function formatBRL(value) {
+            return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Update product quantity
+        function updateQty(id, delta) {
+            const item = products.find(p => p.id === id);
+            if (!item) return;
+            const nextQty = item.qty + delta;
+            if (nextQty < 1) return;
+            item.qty = nextQty;
+            saveProducts();
+            renderProducts();
+        }
+
+        // Delete product
+        function deleteItem(id) {
+            products = products.filter(p => p.id !== id);
+            saveProducts();
+            renderProducts();
+            showToast('Produto removido da lista.');
+        }
+
+        // Add new product from form
+        function handleAddNewItem(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('new-item-name');
+            const catInput = document.getElementById('new-item-cat');
+            const qtyInput = document.getElementById('new-item-qty');
+            const priceInput = document.getElementById('new-item-price');
+
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            const newItem = {
+                id: Date.now(),
+                name: name,
+                category: catInput.value,
+                qty: Math.max(1, parseInt(qtyInput.value, 10) || 1),
+                price: Math.max(0, parseFloat(priceInput.value) || 0),
+                isNew: true
+            };
+
+            products.push(newItem);
+            saveProducts();
+            renderProducts();
+            e.target.reset();
+            qtyInput.value = 1;
+            showToast('Novo produto incluído na lista!');
+        }
+
+        // Add suggestion/note from form
+        function handleAddSuggestion(e) {
+            e.preventDefault();
+            const authorInput = document.getElementById('sug-author');
+            const textInput = document.getElementById('sug-text');
+            const text = textInput.value.trim();
+            if (!text) return;
+
+            suggestions.unshift({
+                id: Date.now(),
+                author: authorInput.value.trim() || 'Grupo',
+                text: text,
+                date: new Date().toLocaleDateString('pt-BR')
+            });
+
+            saveSuggestions();
+            renderSuggestions();
+            textInput.value = '';
+            showToast('Sugestão registrada com sucesso!');
+        }
+
+        function deleteSuggestion(id) {
+            suggestions = suggestions.filter(s => s.id !== id);
+            saveSuggestions();
+            renderSuggestions();
+            showToast('Sugestão removida.');
+        }
+
+        // Filter category tabs
+        function filterCategory(cat) {
+            activeCategory = cat;
+            document.querySelectorAll('.cat-tab').forEach(btn => {
+                btn.className = 'cat-tab px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap transition flex items-center gap-1.5';
+            });
+            const activeBtn = document.getElementById(`tab-${cat}`);
+            if (activeBtn) {
+                activeBtn.className = 'cat-tab px-4 py-2 rounded-full text-xs font-bold bg-emerald-700 text-white shadow-sm whitespace-nowrap transition flex items-center gap-1.5';
+            }
+            renderProducts();
+        }
+
+        // Render product list grouped by category
+        function renderProducts() {
+            const container = document.getElementById('product-list');
+            container.innerHTML = '';
+
+            // Global totals (always based on all products)
+            const grandTotal = products.reduce((sum, p) => sum + (p.price * p.qty), 0);
+            const totalUnits = products.reduce((sum, p) => sum + p.qty, 0);
+
+            document.getElementById('header-total-price').textContent = formatBRL(grandTotal);
+            document.getElementById('header-total-items').textContent = `(${products.length} produtos • ${totalUnits} ${totalUnits === 1 ? 'unidade' : 'unidades'})`;
+            document.getElementById('footer-total-price').textContent = formatBRL(grandTotal);
+            document.getElementById('footer-total-items').textContent = `${totalUnits} un.`;
+            document.getElementById('count-all').textContent = products.length;
+
+            const filtered = activeCategory === 'all'
+                ? products
+                : products.filter(p => p.category === activeCategory);
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl p-8 text-center border border-slate-200">
+                        <i class="ph ph-basket text-4xl text-slate-300 mb-2"></i>
+                        <p class="text-sm font-semibold text-slate-500">Nenhum produto nesta categoria.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            CATEGORIES.forEach(cat => {
+                const catItems = filtered.filter(p => p.category === cat);
+                if (catItems.length === 0) return;
+
+                const catSubtotal = catItems.reduce((sum, p) => sum + (p.price * p.qty), 0);
+                const iconClass = CATEGORY_ICONS[cat] || 'ph-tag';
+
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3';
+
+                let html = `
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2 text-slate-800 font-extrabold">
+                            <span class="bg-emerald-50 text-emerald-700 p-1.5 rounded-xl flex items-center justify-center">
+                                <i class="ph-fill ${iconClass} text-lg"></i>
+                            </span>
+                            <h2 class="text-base sm:text-lg">${cat}</h2>
+                            <span class="text-xs font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">${catItems.length}</span>
+                        </div>
+                        <div class="text-xs font-semibold text-slate-500">
+                            Total da categoria: <span class="text-emerald-700 font-extrabold text-sm">${formatBRL(catSubtotal)}</span>
+                        </div>
+                    </div>
+                    <div class="divide-y divide-slate-100">
+                `;
+
+                catItems.forEach(prod => {
+                    const itemTotal = prod.price * prod.qty;
+                    const badgeHtml = prod.badge
+                        ? `<span class="inline-flex items-center text-[10px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200">${escapeHTML(prod.badge)}</span>`
+                        : '';
+                    const newTagHtml = prod.isNew
+                        ? `<span class="inline-flex items-center text-[10px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-200">NOVO</span>`
+                        : '';
+
+                    html += `
+                        <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex-grow pr-2 space-y-1">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <h3 class="text-sm font-semibold text-slate-800 leading-snug">${escapeHTML(prod.name)}</h3>
+                                    ${badgeHtml}
+                                    ${newTagHtml}
+                                </div>
+                                <div class="text-xs text-slate-400">
+                                    Unitário: <span class="text-slate-600 font-semibold">${formatBRL(prod.price)}</span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                                <span class="text-sm font-extrabold text-slate-800 min-w-[78px] sm:text-right">
+                                    ${formatBRL(itemTotal)}
+                                </span>
+
+                                <div class="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200">
+                                    <button onclick="updateQty(${prod.id}, -1)" aria-label="Diminuir quantidade" class="w-8 h-8 rounded-lg bg-white shadow-xs flex items-center justify-center text-slate-700 hover:bg-slate-50 transition active:scale-90 ${prod.qty <= 1 ? 'opacity-40 cursor-not-allowed' : ''}">
+                                        <i class="ph-bold ph-minus text-xs"></i>
+                                    </button>
+                                    <span class="w-9 text-center text-sm font-extrabold text-slate-800">${prod.qty}</span>
+                                    <button onclick="updateQty(${prod.id}, 1)" aria-label="Aumentar quantidade" class="w-8 h-8 rounded-lg bg-white shadow-xs flex items-center justify-center text-emerald-700 hover:bg-emerald-50 transition active:scale-90">
+                                        <i class="ph-bold ph-plus text-xs"></i>
+                                    </button>
+                                </div>
+
+                                <button onclick="deleteItem(${prod.id})" aria-label="Excluir produto" class="text-slate-400 hover:text-red-600 hover:bg-red-50 p-2 rounded-xl transition active:scale-90">
+                                    <i class="ph-bold ph-trash text-base"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += `</div>`;
+                card.innerHTML = html;
+                container.appendChild(card);
+            });
+        }
+
+        // Render suggestions list
+        function renderSuggestions() {
+            const container = document.getElementById('suggestions-list-container');
+            if (suggestions.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic">Nenhuma sugestão de alteração registrada ainda.</p>`;
+                return;
+            }
+
+            container.innerHTML = suggestions.map(s => `
+                <div class="flex items-start justify-between gap-3 bg-amber-50/70 border border-amber-200 rounded-2xl p-3">
+                    <div class="text-sm text-slate-700 leading-snug">
+                        <span class="font-extrabold text-amber-900">${escapeHTML(s.author)}:</span>
+                        <span>${escapeHTML(s.text)}</span>
+                        <span class="block text-[10px] text-amber-700/70 mt-0.5">${escapeHTML(s.date)}</span>
+                    </div>
+                    <button onclick="deleteSuggestion(${s.id})" aria-label="Remover sugestão" class="text-amber-700/60 hover:text-red-600 p-1 rounded-lg transition shrink-0">
+                        <i class="ph-bold ph-x text-sm"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // Reset modal controls
+        function openResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function executeReset() {
+            products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+            suggestions = [];
+            try {
+                localStorage.removeItem(STORAGE_KEYS.products);
+                localStorage.removeItem(STORAGE_KEYS.suggestions);
+            } catch (e) {}
+            activeCategory = 'all';
+            filterCategory('all');
+            renderSuggestions();
+            closeResetModal();
+            showToast('Lista restaurada para os 34 itens originais!');
+        }
+
+        // Copy formatted text to WhatsApp
+        function copyToWhatsApp() {
+            if (products.length === 0 && suggestions.length === 0) {
+                showToast('A lista está vazia!', true);
+                return;
+            }
+
+            let grandTotal = 0;
+            let text = `🛒 *LISTA DE COMPRAS DA VIAGEM* 🏖️\n\n`;
+
+            CATEGORIES.forEach(cat => {
+                const catItems = products.filter(p => p.category === cat);
+                if (catItems.length > 0) {
+                    const catSubtotal = catItems.reduce((sum, p) => sum + (p.price * p.qty), 0);
+                    text += `*--- ${cat.toUpperCase()} (${formatBRL(catSubtotal)}) ---*\n`;
+                    catItems.forEach(p => {
+                        const sub = p.price * p.qty;
+                        grandTotal += sub;
+                        const badge = p.badge ? ` [${p.badge}]` : '';
+                        text += `• ${p.qty}x ${p.name}${badge} - ${formatBRL(sub)}\n`;
+                    });
+                    text += `\n`;
+                }
+            });
+
+            if (suggestions.length > 0) {
+                text += `💡 *SUGESTÕES & ALTERAÇÕES:*\n`;
+                suggestions.forEach(s => {
+                    text += `• ${s.author}: ${s.text}\n`;
+                });
+                text += `\n`;
+            }
+
+            text += `💰 *TOTAL GERAL ESTIMADO:* ${formatBRL(grandTotal)}\n`;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast('Lista copiada! É só colar no WhatsApp.');
+            } catch (err) {
+                showToast('Erro ao copiar automaticamente.', true);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // Toast helper
+        let toastTimer = null;
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.textContent = msg;
+            toastIcon.className = isError
+                ? 'ph-fill ph-warning-circle text-red-400 text-base'
+                : 'ph-fill ph-check-circle text-emerald-400 text-base';
+
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
